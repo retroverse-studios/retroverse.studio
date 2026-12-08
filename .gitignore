@@ -33,3 +33,4 @@ out/
 .env.production.local
 # limn candidates and picks (only processed WebP ships)
 art/
+__pycache__/
