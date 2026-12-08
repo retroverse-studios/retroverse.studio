@@ -64,7 +64,7 @@ JOBS = {
     "harbourmaster": (PORTRAIT, "a friendly weathered harbour-master with a grey beard, a peaked cap "
                       "and a woollen sweater, holding a small glowing lantern", PORTRAIT_SIZE),
     # One scene and one guide per place on the map.
-    "workbench": (SCENE, "a busy tinkerers' workshop town at night, glowing forge, workbenches covered in circuit boards, soldering irons and game cartridges, wooden houses", SCENE_SIZE),
+    "workbench": (SCENE, "one single wide view, seen from the street, of a tinkerer's open-fronted wooden workshop at night, a glowing forge inside, a big workbench in front covered in circuit boards and game cartridges, a lantern over the door", SCENE_SIZE),
     "tinker": (PORTRAIT, "a cheerful young tinkerer with brass goggles pushed up on the forehead, a leather apron, holding a game cartridge and a small screwdriver", PORTRAIT_SIZE),
     "row": (SCENE, "a cozy village street of small shops at night, shop windows full of stacked retro game cartridges and glowing old CRT televisions, hanging lanterns", SCENE_SIZE),
     "shopkeeper": (PORTRAIT, "a friendly plump shopkeeper with a moustache and a striped waistcoat, holding up a retro game cartridge", PORTRAIT_SIZE),
