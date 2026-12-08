@@ -65,8 +65,11 @@
     <!-- ═══ WORLD MAP (map mode) ═══
          Each <article class="place"> is one place on the map: its flag position
          (data-x/data-y, percent of the picture), colour, its scene, the character
-         who greets you there, and its links. Art comes from scripts/map_art.py. Roads between places live in app.js (MAP_ROADS),
-         because they follow the painted picture. -->
+         who greets you there, and its links. Art comes from scripts/map_art.py.
+         Roads between places live in app.js (MAP_ROADS), because they follow
+         the painted picture. data-fog="<version>" hides a place under fog until
+         visited; change the version when something new arrives there and the
+         fog rolls back in for everyone who cleared the old one. -->
     <div id="map-view">
         <div class="mv-top">
             <a href="#" class="mv-logo"><img src="assets/images/retroversestudioslogo.png" alt="" width="32" height="32"><span>RetroVerse Studios</span></a>
@@ -174,7 +177,7 @@
                     </ul>
                 </article>
 
-                <article class="place" data-place="frontier" data-x="89" data-y="14" data-color="#ffc107" data-fog hidden>
+                <article class="place" data-place="frontier" data-x="89" data-y="14" data-color="#ffc107" data-fog="2026-12" hidden>
                     <img loading="lazy" class="place-scene" src="assets/images/map/frontier.webp" alt="A misty mountain pass with an unfinished road, a signpost and a campfire" width="1216" height="832">
                     <div class="mv-say">
                         <img loading="lazy" src="assets/images/map/scout.webp" alt="" width="84" height="84">

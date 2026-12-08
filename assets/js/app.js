@@ -1178,7 +1178,7 @@
                 x: parseFloat(el.dataset.x),
                 y: parseFloat(el.dataset.y),
                 color: el.dataset.color,
-                fog: el.hasAttribute('data-fog'),
+                fogVersion: el.dataset.fog || '',
                 name: el.querySelector('h3').textContent.trim(),
                 el: el
             };
@@ -1274,6 +1274,8 @@
 
     function initMap() {
         if (!map) buildMap();
+        // Fog rolled back in over where they stood: start them at the harbour
+        if (isFogged(map.places[map.at])) map.at = 'harbour';
         var here = map.places[map.at];
         placePlayer(here.x, here.y, 0);
         showPlace(map.at);
@@ -1287,11 +1289,20 @@
         el.style.top = y + '%';
     }
 
+    // A fogged place stays hidden until the visitor has cleared its current
+    // fog version; bumping data-fog in index.html brings the fog back
+    function isFogged(p) {
+        if (!p.fogVersion) return false;
+        var cleared = storageGet('rv_map_fog_' + p.id);
+        // Visitors who reached it before fog versions existed count as cleared
+        if (cleared === null && map.visited[p.id]) return false;
+        return cleared !== p.fogVersion;
+    }
+
     function showPlace(id) {
-        var fogOn = !map.visited.frontier;
         map.order.forEach(function (pid) {
             var p = map.places[pid];
-            var fogged = p.fog && fogOn;
+            var fogged = isFogged(p);
             p.el.hidden = pid !== id;
             p.flag.classList.toggle('here', pid === id && !map.walking);
             p.flag.classList.toggle('visited', !!map.visited[pid]);
@@ -1299,7 +1310,7 @@
             p.flag.setAttribute('aria-label', 'Walk to ' + (fogged ? 'an unexplored place' : p.name));
             p.flag.querySelector('svg').style.fill = fogged ? '#9a9ab8' : p.color;
         });
-        $('#mv-fog').classList.toggle('lifted', !fogOn);
+        $('#mv-fog').classList.toggle('lifted', !map.order.some(function (pid) { return isFogged(map.places[pid]); }));
         $('#mv-visited').textContent = String(Object.keys(map.visited).length);
     }
 
@@ -1348,6 +1359,7 @@
             map.visited[id] = true;
             storageSet('rv_map_at', id);
             storageSet('rv_map_visited', JSON.stringify(map.visited));
+            if (map.places[id].fogVersion) storageSet('rv_map_fog_' + id, map.places[id].fogVersion);
             if (!state.explored.has('map-' + id)) { state.explored.add('map-' + id); addXP(5); }
             showPlace(id);
             if (map.pendingFind) { highlightEntry(map.pendingFind); map.pendingFind = null; }
