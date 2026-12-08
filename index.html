@@ -70,6 +70,12 @@
     <div id="map-view">
         <div class="mv-top">
             <a href="#" class="mv-logo"><img src="assets/images/retroversestudioslogo.png" alt="" width="32" height="32"><span>RetroVerse Studios</span></a>
+            <form class="site-search mv-search" role="search" data-search>
+                <label for="mv-q" class="sr-only">Search games, tools, books and labs</label>
+                <input type="search" id="mv-q" placeholder="Search games, tools, books&hellip;" autocomplete="off" spellcheck="false" aria-controls="mv-q-results" aria-expanded="false" aria-autocomplete="list">
+                <kbd aria-hidden="true">/</kbd>
+                <ul id="mv-q-results" class="search-results" role="listbox" aria-label="Search results" hidden></ul>
+            </form>
             <p class="mv-count">Places <span id="mv-visited">1</span>/<span id="mv-total">9</span></p>
         </div>
         <div class="mv-main">
@@ -265,6 +271,12 @@
 
                 </ul>
             </nav>
+            <form class="site-search plain-search" role="search" data-search>
+                <label for="plain-q" class="sr-only">Search games, tools, books and labs</label>
+                <input type="search" id="plain-q" placeholder="Search games, tools, books&hellip;" autocomplete="off" spellcheck="false" aria-controls="plain-q-results" aria-expanded="false" aria-autocomplete="list">
+                <kbd aria-hidden="true">/</kbd>
+                <ul id="plain-q-results" class="search-results" role="listbox" aria-label="Search results" hidden></ul>
+            </form>
         </div>
     </header>
 

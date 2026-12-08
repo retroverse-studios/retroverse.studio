@@ -27,6 +27,8 @@ To add or change a game or tool, edit its `<article class="card">` in `index.htm
 
 **The map has its own list.** Each `<article class="place">` inside `#map-view` is one place: flag position (`data-x`/`data-y`, percent of the picture), colour, scene, character, greeting and links. A new product needs a line in the right place too. A new place needs an article, a road in `MAP_ROADS` in `app.js`, and its art.
 
+**Search** (the box in map and plain modes, `/` to focus, and `find <word>` in the terminal) reads the same place list, so anything on the map can be found.
+
 ## Map art
 
 `scripts/map_art.py` makes the world map, the scenes and the characters with limn (juggernautXL plus the pixel-art-xl LoRA, fixed seeds, RetroVerse's phosphor green and violet palette):

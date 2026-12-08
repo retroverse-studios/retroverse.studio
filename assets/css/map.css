@@ -28,6 +28,11 @@
 .mv-logo { display: flex; align-items: center; gap: 12px; color: var(--accent); font-size: 0.85rem; text-transform: uppercase; }
 .mv-logo img { image-rendering: pixelated; }
 .mv-count { font-size: 0.6rem; color: var(--warn); text-transform: uppercase; }
+.mv-search { display: block; flex: 1 1 260px; max-width: 440px; }
+
+/* An entry picked from search flashes once */
+.place li.found a { border-color: var(--accent); animation: found-flash 0.6s steps(2) 3; }
+@keyframes found-flash { 50% { background: #12382a; } }
 
 /* ═══ LAYOUT ═══ */
 .mv-main {

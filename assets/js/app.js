@@ -498,6 +498,7 @@
                 termPrint('  play <1-4>    View game details');
                 termPrint('  tools         List development tools');
                 termPrint('  about         About the studio');
+                termPrint('  find <word>   Search games, tools, books and labs');
                 if (NEWSLETTER_ENABLED) termPrint('  subscribe     Newsletter signup');
                 termPrint('  open <1-9>    Open game/tool link');
                 termPrint('  clear         Clear terminal');
@@ -657,6 +658,19 @@
                 termPrint('        Where Classic Pixels Meet Next-Gen', 'muted');
                 setFace('wow');
                 setTimeout(function () { setFace('normal'); }, 4000);
+                break;
+
+            case 'find': case 'search':
+                explore('find');
+                if (!arg) { termPrint('Usage: find <word>   e.g. find wake', 'muted'); break; }
+                var found = searchFor(arg);
+                if (!found.length) { termPrint('Nothing found for "' + arg + '".', 'warn'); break; }
+                termPrint('');
+                found.forEach(function (r) {
+                    termPrint('  ' + r.name + (r.isPlace ? '   [place on the map]' : '   [' + r.placeName + (r.status ? ', ' + r.status : '') + ']'), 'accent');
+                    if (r.url && r.external) termPrint('    ' + r.url, 'muted');
+                });
+                termPrint('');
                 break;
 
             case 'mode':
@@ -1336,7 +1350,28 @@
             storageSet('rv_map_visited', JSON.stringify(map.visited));
             if (!state.explored.has('map-' + id)) { state.explored.add('map-' + id); addXP(5); }
             showPlace(id);
+            if (map.pendingFind) { highlightEntry(map.pendingFind); map.pendingFind = null; }
         }, t + 30));
+    }
+
+    // Walk to a place and light up one of its entries (used by search)
+    function mapFind(id, entryEl) {
+        if (!map || !map.places[id]) return;
+        if (map.walking) return;
+        if (id === map.at) { showPlace(id); highlightEntry(entryEl); return; }
+        map.pendingFind = entryEl;
+        walkTo(id);
+    }
+
+    function highlightEntry(el) {
+        if (!el) return;
+        el.classList.remove('found');
+        void el.offsetWidth; // restart the flash if it is already lit
+        el.classList.add('found');
+        var link = el.querySelector('a');
+        if (link) link.focus({ preventScroll: true });
+        el.scrollIntoView({ block: 'nearest', behavior: REDUCED_MOTION ? 'auto' : 'smooth' });
+        setTimeout(function () { el.classList.remove('found'); }, 2600);
     }
 
     // Walk to the neighbour that lies most nearly in the pressed direction
@@ -1356,6 +1391,7 @@
 
     function handleMapKeys(e) {
         if (state.mode !== 'map') return;
+        if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return; // typing in search
         var dir = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
         if (dir) {
             e.preventDefault();
@@ -1378,6 +1414,157 @@
             placePlayer(dest.x, dest.y, 0);
         }
         document.removeEventListener('keydown', handleMapKeys);
+    }
+
+    // ═══════════════════════════════════════
+    // SEARCH (map and plain modes, plus "find" in the terminal)
+    // ═══════════════════════════════════════
+
+    // One index for everything, read from the map's place list, which names
+    // every game, tool, book and lab on the site.
+    var searchIndex = null;
+
+    function buildSearchIndex() {
+        if (searchIndex) return searchIndex;
+        searchIndex = [];
+        function text(el) { return el ? el.textContent.replace(/\s+/g, ' ').trim() : ''; }
+        document.querySelectorAll('#map-view .place').forEach(function (art) {
+            var placeId = art.dataset.place;
+            var placeName = text(art.querySelector('h3'));
+            var kind = text(art.querySelector('.place-kind'));
+            searchIndex.push({ name: placeName, line: kind, place: placeId, placeName: placeName, isPlace: true,
+                hay: (placeName + ' ' + kind).toLowerCase() });
+            art.querySelectorAll('li').forEach(function (li) {
+                var a = li.querySelector('a');
+                var item = {
+                    name: text(li.querySelector('b')),
+                    line: text(li.querySelector('span')),
+                    status: text(li.querySelector('.pill')),
+                    place: placeId,
+                    placeName: placeName,
+                    url: a.getAttribute('href'),
+                    external: a.target === '_blank',
+                    gotoMode: a.dataset.gotoMode || '',
+                    el: li
+                };
+                item.hay = (item.name + ' ' + item.line + ' ' + placeName + ' ' + kind).toLowerCase();
+                searchIndex.push(item);
+            });
+        });
+        return searchIndex;
+    }
+
+    function searchFor(q) {
+        var query = q.toLowerCase().trim();
+        if (!query) return [];
+        var words = query.split(/\s+/);
+        return buildSearchIndex().filter(function (it) {
+            return words.every(function (w) { return it.hay.indexOf(w) !== -1; });
+        }).map(function (it) {
+            var n = it.name.toLowerCase();
+            var score = n.indexOf(query) === 0 ? 0 : n.indexOf(query) !== -1 ? 1 : it.isPlace ? 2 : 3;
+            return { it: it, score: score };
+        }).sort(function (a, b) {
+            return a.score - b.score || a.it.name.localeCompare(b.it.name);
+        }).slice(0, 8).map(function (r) { return r.it; });
+    }
+
+    function initSearch() {
+        document.querySelectorAll('form[data-search]').forEach(function (form) {
+            var input = form.querySelector('input');
+            var list = form.querySelector('.search-results');
+            var results = [];
+            var active = -1;
+
+            function close() {
+                list.hidden = true;
+                input.setAttribute('aria-expanded', 'false');
+                input.removeAttribute('aria-activedescendant');
+                active = -1;
+            }
+
+            function setActive(i) {
+                var opts = list.querySelectorAll('[role="option"]');
+                if (!opts.length) return;
+                active = (i + opts.length) % opts.length;
+                opts.forEach(function (o, k) { o.setAttribute('aria-selected', k === active ? 'true' : 'false'); });
+                input.setAttribute('aria-activedescendant', opts[active].id);
+                opts[active].scrollIntoView({ block: 'nearest' });
+            }
+
+            function render() {
+                results = searchFor(input.value);
+                list.innerHTML = '';
+                active = -1;
+                if (!input.value.trim()) { close(); return; }
+                if (!results.length) {
+                    var none = document.createElement('li');
+                    none.className = 'search-none';
+                    none.textContent = 'Nothing found. Try another word.';
+                    list.appendChild(none);
+                }
+                results.forEach(function (r, i) {
+                    var li = document.createElement('li');
+                    li.id = input.id + '-opt-' + i;
+                    li.setAttribute('role', 'option');
+                    li.setAttribute('aria-selected', 'false');
+                    var name = document.createElement('b');
+                    name.textContent = r.name;
+                    var where = document.createElement('span');
+                    where.textContent = r.isPlace ? 'Place on the map' : r.placeName + (r.status ? ' · ' + r.status : '');
+                    li.appendChild(name);
+                    li.appendChild(where);
+                    // mousedown, so the pick lands before the input loses focus
+                    li.addEventListener('mousedown', function (e) { e.preventDefault(); pick(i); });
+                    list.appendChild(li);
+                });
+                list.hidden = false;
+                input.setAttribute('aria-expanded', 'true');
+            }
+
+            function pick(i) {
+                var r = results[i];
+                if (!r) return;
+                input.value = '';
+                close();
+                input.blur();
+                openSearchResult(r);
+            }
+
+            input.addEventListener('input', render);
+            input.addEventListener('focus', function () { if (input.value.trim()) render(); });
+            input.addEventListener('blur', function () { setTimeout(close, 150); });
+            input.addEventListener('keydown', function (e) {
+                if (e.key === 'ArrowDown') { e.preventDefault(); if (list.hidden) render(); setActive(active + 1); }
+                else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(active - 1); }
+                else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); input.value = ''; close(); input.blur(); }
+            });
+            form.addEventListener('submit', function (e) {
+                e.preventDefault();
+                if (results.length) pick(active >= 0 ? active : 0);
+            });
+        });
+
+        // "/" jumps to the search box, as on most sites
+        document.addEventListener('keydown', function (e) {
+            if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey) return;
+            var t = e.target;
+            if (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) return;
+            var box = state.mode === 'map' ? $('#mv-q') : state.mode === 'plain' ? $('#plain-q') : null;
+            if (box) { e.preventDefault(); box.focus(); }
+        });
+    }
+
+    function openSearchResult(r) {
+        // On the map, walk there: the place's character greets you and the entry lights up
+        if (state.mode === 'map' && map) {
+            mapFind(r.place, r.el || null);
+            return;
+        }
+        if (r.isPlace) { switchMode('map'); mapFind(r.place, null); return; }
+        if (r.gotoMode) { switchMode(r.gotoMode); return; }
+        if (r.external) window.open(r.url, '_blank', 'noopener');
+        else window.location.href = r.url;
     }
 
     // ═══════════════════════════════════════
@@ -1799,6 +1986,7 @@
         if (statGames) statGames.textContent = String(GAMES.length);
         initModeSwitcher();
         initCardLinks();
+        initSearch();
         boot();
     });
 
