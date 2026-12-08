@@ -64,6 +64,7 @@
 
     var GAMES = readCards('game');
     var TOOLS = readCards('tool');
+    var BOOKS = readCards('book');
 
     var IDLE_HINTS = [
         '[SYSTEM] Try typing "help" for available commands.',
@@ -497,6 +498,7 @@
                 termPrint('  games         List all games');
                 termPrint('  play <1-4>    View game details');
                 termPrint('  tools         List development tools');
+                termPrint('  books         List books');
                 termPrint('  about         About the studio');
                 termPrint('  find <word>   Search games, tools, books and labs');
                 if (NEWSLETTER_ENABLED) termPrint('  subscribe     Newsletter signup');
@@ -572,6 +574,19 @@
                 });
                 break;
 
+            case 'books':
+                explore('books');
+                termPrint('');
+                termPrint('═══ BOOKS ---', 'accent');
+                termPrint('');
+                BOOKS.forEach(function (bk, i) {
+                    termPrint((GAMES.length + TOOLS.length + i + 1) + '. ' + bk.name + '  [' + bk.status + ']', 'secondary');
+                    termPrint('   ' + bk.desc, 'muted');
+                    termPrint('   ' + bk.url, 'accent');
+                    termPrint('');
+                });
+                break;
+
             case 'about':
                 explore('about');
                 termPrint('');
@@ -611,7 +626,7 @@
 
             case 'open':
                 var oidx = parseInt(arg) - 1;
-                var items = GAMES.concat(TOOLS);
+                var items = GAMES.concat(TOOLS, BOOKS);
                 if (oidx >= 0 && oidx < items.length && items[oidx].url) {
                     termPrint('Opening ' + items[oidx].url + '...', 'accent');
                     window.open(items[oidx].url, '_blank');
@@ -1015,6 +1030,7 @@
                 bbsPrint('');
                 bbsPrint('  [G]  Game Catalog', 'white');
                 bbsPrint('  [T]  Tools & Apps', 'white');
+                bbsPrint('  [L]  Library (books)', 'white');
                 bbsPrint('  [A]  About the SysOp', 'white');
                 if (NEWSLETTER_ENABLED) bbsPrint('  [N]  Newsletter Signup', 'white');
                 bbsPrint('  [M]  Switch Display Mode', 'white');
@@ -1049,6 +1065,21 @@
                     bbsPrint('       ' + t.desc, 'white');
                     bbsPrint('       Tech: ' + t.tech, 'green');
                     bbsPrint('       URL: ' + t.url, 'cyan');
+                    bbsPrint('');
+                });
+                bbsPrint('  [B]  Back to Main Menu', 'gray');
+                break;
+
+            case 'library':
+                bbsPrint('========================================', 'cyan');
+                bbsPrint('         LIBRARY', 'cyan');
+                bbsPrint('========================================', 'cyan');
+                bbsPrint('');
+                BOOKS.forEach(function (bk, i) {
+                    bbsPrint('  [' + (i+1) + ']  ' + bk.name, 'yellow');
+                    bbsPrint('       Status: ' + bk.status, 'gray');
+                    bbsPrint('       ' + bk.desc.substring(0, 70) + '...', 'white');
+                    bbsPrint('       URL: ' + bk.url, 'cyan');
                     bbsPrint('');
                 });
                 bbsPrint('  [B]  Back to Main Menu', 'gray');
@@ -1114,6 +1145,7 @@
             switch (val) {
                 case 'g': showBBSPage('games'); break;
                 case 't': showBBSPage('tools'); break;
+                case 'l': showBBSPage('library'); break;
                 case 'a': showBBSPage('about'); break;
                 case 'n':
                     if (NEWSLETTER_ENABLED) showBBSPage('newsletter');
@@ -1121,7 +1153,7 @@
                     break;
                 case 'm': showBBSPage('mode'); break;
                 case 'r': reboot(); break;
-                default: bbsPrint('  Unknown selection. Try G, T, A, ' + (NEWSLETTER_ENABLED ? 'N, ' : '') + 'M, or R.', 'red');
+                default: bbsPrint('  Unknown selection. Try G, T, L, A, ' + (NEWSLETTER_ENABLED ? 'N, ' : '') + 'M, or R.', 'red');
             }
         } else if (bbsPage === 'mode') {
             switch (val) {
@@ -1138,6 +1170,10 @@
             if (n >= 1 && n <= GAMES.length && GAMES[n-1].url) window.open(GAMES[n-1].url, '_blank');
             else if (val === 'b') showBBSPage('main');
             else bbsPrint('  Unknown selection.', 'red');
+        } else if (bbsPage === 'library') {
+            var bn = parseInt(val);
+            if (bn >= 1 && bn <= BOOKS.length && BOOKS[bn-1].url) window.open(BOOKS[bn-1].url, '_blank');
+            else if (val === 'b') showBBSPage('main');
         } else if (bbsPage === 'tools') {
             var tn = parseInt(val);
             if (tn >= 1 && tn <= TOOLS.length && TOOLS[tn-1].url) window.open(TOOLS[tn-1].url, '_blank');
@@ -1718,6 +1754,23 @@
             };
         }));
 
+        // Books category
+        html += renderCategory('Books', BOOKS.map(function (bk) {
+            return {
+                id: bk.id,
+                title: bk.name,
+                sticky: false,
+                author: 'SysOp',
+                preview: bk.desc.substring(0, 60) + '...',
+                replies: 0,
+                views: 50 + Math.floor(Math.random() * 200),
+                lastAuthor: 'SysOp',
+                lastDate: 'Dec 2026',
+                book: bk,
+                replyData: []
+            };
+        }));
+
         // About (as a sticky meta thread)
         var metaThreads = [{
             id: 'about',
@@ -1753,7 +1806,7 @@
         var totalReplies = 0;
         Object.keys(FORUM_REPLIES).forEach(function (k) { totalReplies += FORUM_REPLIES[k].length; });
         html += '<div class="forum-stats">';
-        html += '  <strong>' + (GAMES.length + TOOLS.length + metaThreads.length) + '</strong> threads | ';
+        html += '  <strong>' + (GAMES.length + TOOLS.length + BOOKS.length + metaThreads.length) + '</strong> threads | ';
         html += '  <strong>' + totalReplies + '</strong> replies | ';
         html += '  <strong>1</strong> user online | ';
         html += '  Newest member: <strong>visitor</strong><br>';
@@ -1862,6 +1915,17 @@
             html += '    <div class="forum-post-text">Tech: <span class="highlight">' + esc(tool.tech) + '</span></div>';
             if (tool.url) {
                 html += '    <a href="' + tool.url + '" class="forum-post-link" target="_blank" rel="noopener">' + esc(tool.cta) + '</a>';
+            }
+        } else if (thread.book) {
+            var bk = thread.book;
+            html += '    <div class="forum-post-text">' + esc(bk.desc) + '</div>';
+            if (bk.features.length) {
+                html += '    <div class="forum-post-text highlight">';
+                bk.features.forEach(function (f) { html += '> ' + esc(f) + '<br>'; });
+                html += '    </div>';
+            }
+            if (bk.url) {
+                html += '    <a href="' + bk.url + '" class="forum-post-link" target="_blank" rel="noopener">' + esc(bk.cta) + '</a>';
             }
         } else if (thread.aboutThread) {
             html += '    <div class="forum-post-text">RetroVerse Studios is an independent game studio based in Perth, Australia. We fuse retro-pixel aesthetics with cutting-edge decision algorithms.</div>';
