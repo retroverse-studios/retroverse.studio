@@ -31,3 +31,5 @@ out/
 .env.development.local
 .env.test.local
 .env.production.local
+# limn candidates and picks (only processed WebP ships)
+art/

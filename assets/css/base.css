@@ -7,6 +7,15 @@
     src: url('../fonts/press-start-2p-latin.woff2') format('woff2');
 }
 
+/* VT323 — self-hosted (SIL OFL), the readable body face for map mode */
+@font-face {
+    font-family: 'VT323';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('../fonts/vt323-latin.woff2') format('woff2');
+}
+
 .sr-only {
     position: absolute;
     width: 1px; height: 1px;
@@ -291,8 +300,7 @@ img { max-width: 100%; height: auto; }
 #term-output,
 #bbs-output,
 #forum-output,
-#scroll-controls,
-#level-bar {
+#map-view {
     display: none;
 }
 
@@ -324,7 +332,6 @@ img { max-width: 100%; height: auto; }
 [data-mode="boot"] #term-output,
 [data-mode="boot"] #bbs-output,
 [data-mode="boot"] #forum-output,
-[data-mode="boot"] #scroll-controls,
-[data-mode="boot"] #level-bar {
+[data-mode="boot"] #map-view {
     display: none;
 }

@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════
    RetroVerse Studios — Multi-Mode Engine
    Boot, mode switching, terminal, BBS,
-   side-scroll, matrix rain, doom HUD,
+   world map, matrix rain, doom HUD,
    idle hints, easter eggs
    ═══════════════════════════════════════ */
 
@@ -9,6 +9,10 @@
     'use strict';
 
     var REDUCED_MOTION = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // Every display mode, and the ones a reboot may land on (never the plain page)
+    var MODES = ['map', 'terminal', 'bbs', 'forum', 'plain'];
+    var RANDOM_MODES = ['map', 'terminal', 'bbs', 'forum'];
 
     // No mailing list yet — flip to true (and re-enable the section + nav link
     // in index.html, pointing the form at a real endpoint) to bring it back
@@ -28,9 +32,6 @@
         matrixResize: null,
         hackerAnim: null,
         statsAnim: null,
-        autoScrollTimer: null,
-        autoScrollActive: false,
-        currentSection: 0,
         konamiProgress: 0,
         visitorNumber: 0
     };
@@ -64,18 +65,6 @@
     var GAMES = readCards('game');
     var TOOLS = readCards('tool');
 
-    var SECTIONS = [
-        { id: 'hero', world: '1-1', name: 'START' },
-        { id: 'games', world: '1-2', name: 'GAME CATALOG' },
-        { id: 'tools', world: '1-3', name: 'TOOLS & APPS' },
-        { id: 'about', world: '1-4', name: 'ABOUT' },
-        { id: 'newsletter', world: '2-1', name: 'NEWSLETTER' }
-    ];
-
-    if (!NEWSLETTER_ENABLED) {
-        SECTIONS = SECTIONS.filter(function (s) { return s.id !== 'newsletter'; });
-    }
-
     var IDLE_HINTS = [
         '[SYSTEM] Try typing "help" for available commands.',
         '[SYSTEM] Type "games" to see our game catalog.',
@@ -86,7 +75,7 @@
         '[SYSTEM] Type "tools" to see our development tools.',
         '[SYSTEM] Type "ascii" for a surprise.',
         '[SYSTEM] Try "matrix" to toggle the matrix rain.',
-        '[SYSTEM] Type "mode bbs" or "mode retro" to switch views.',
+        '[SYSTEM] Type "mode map" or "mode bbs" to switch views.',
         '[SYSTEM] All our games are open source and free!',
         '[SYSTEM] Type "subscribe" to join the newsletter.',
         '[SYSTEM] Try the Konami code... up up down down left right left right b a',
@@ -133,11 +122,12 @@
     var BOOT_TIPS = [
         'TIP: All RetroVerse games are open source!',
         'TIP: Try the Konami code in any mode...',
-        'TIP: This site has 4 display modes. Hit the reboot button to randomise!',
+        'TIP: This site has 5 display modes. Hit the reboot button to randomise!',
         'TIP: In terminal mode, type "ascii" for ASCII art.',
         'TIP: SwipeVerse works offline as a PWA.',
         'TIP: Incident Zero has 171 unique cards.',
-        'TIP: In retro mode, use arrow keys to side-scroll.',
+        'TIP: On the world map, the arrow keys walk the roads.',
+        'TIP: The fog on the map lifts when you reach the Frontier.',
         'DID YOU KNOW: Glomph Maze was originally written in 1998.',
         'DID YOU KNOW: RetroVerse Studios is based in Perth, Australia.',
         'DID YOU KNOW: Stella\'s Evolution is inspired by the Atari 2600.',
@@ -179,16 +169,36 @@
     function boot(forceFull) {
         var bootEl = $('#boot-text');
         var fillEl = $('#boot-fill');
-        var modes = ['terminal', 'bbs', 'retro', 'forum'];
-
-        // Terminal/BBS are keyboard-driven — on touch devices pick a touch-friendly reality
+        // Terminal/BBS are keyboard-driven — on touch devices a reboot picks a touch-friendly reality
         var isTouch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-        var pool = isTouch ? ['retro', 'forum'] : modes;
-        var chosenMode = pool[Math.floor(Math.random() * pool.length)];
+        var pool = isTouch ? ['map', 'forum'] : RANDOM_MODES;
 
-        // Check URL hash for forced mode
+        // First visit opens the world map; after that the site comes back in
+        // the mode you last used. Only the reboot button rolls a random one.
+        var remembered = storageGet('rv_mode');
+        var how;
+        var chosenMode;
+        if (forceFull) {
+            chosenMode = pool[Math.floor(Math.random() * pool.length)];
+            how = 'random';
+        } else if (MODES.indexOf(remembered) !== -1) {
+            chosenMode = remembered;
+            how = 'resume';
+        } else {
+            chosenMode = 'map';
+            how = 'first';
+        }
+
+        // A #mode-x hash in the URL wins (#mode-retro is the old name of the map)
         var hash = window.location.hash.replace('#mode-', '');
-        if (modes.indexOf(hash) !== -1) chosenMode = hash;
+        if (hash === 'retro') hash = 'map';
+        if (MODES.indexOf(hash) !== -1) { chosenMode = hash; how = 'link'; }
+        var HOW_LINE = {
+            random: 'Initializing random reality...',
+            resume: 'Restoring your last reality...',
+            first: 'First visit. Unrolling the world map...',
+            link: 'Following your link...'
+        };
 
         // Random boot tip
         var tip = BOOT_TIPS[Math.floor(Math.random() * BOOT_TIPS.length)]
@@ -231,12 +241,12 @@
             'Loading RETROVERSE.SYS...',
             '',
             'RetroVerse OS v2.0 loaded.',
-            'Perth, Australia | Node 1 of 4',
+            'Perth, Australia | Node 1 of 5',
             'Visitor #' + state.visitorNumber,
             '',
             tip,
             '',
-            'Initializing random reality...',
+            HOW_LINE[how],
             'Reality selected: ' + chosenMode.toUpperCase(),
             '',
             'Booting into ' + chosenMode.toUpperCase() + ' mode...'
@@ -345,6 +355,7 @@
 
         state.mode = mode;
         document.documentElement.setAttribute('data-mode', mode);
+        storageSet('rv_mode', mode);
 
         // Reflect mode in the URL so the current reality is shareable
         if (updateHash !== false && window.history && history.replaceState) {
@@ -363,7 +374,8 @@
 
         if (mode === 'terminal') initTerminal();
         if (mode === 'bbs') initBBS();
-        if (mode === 'retro') initRetro();
+        if (mode === 'map') initMap();
+        if (mode === 'plain') window.scrollTo(0, 0);
         if (mode === 'forum') initForum();
 
         setFace('cool');
@@ -492,7 +504,7 @@
                 termPrint('  panels        Toggle side panels');
                 termPrint('  matrix        Toggle matrix rain');
                 termPrint('  ascii         Show ASCII art');
-                termPrint('  mode <name>   Switch mode (bbs/retro/terminal/forum)');
+                termPrint('  mode <name>   Switch mode (map/terminal/bbs/forum/plain)');
                 termPrint('  reboot        Reboot into random mode');
                 termPrint('');
                 termPrint('KEYBOARD:', 'muted');
@@ -593,7 +605,7 @@
                 termPrint('No spam, just signal.');
                 termPrint('');
                 termPrint('Visit: retroverse.studio/#newsletter', 'secondary');
-                termPrint('(Or type "mode retro" to use the form)', 'muted');
+                termPrint('(Or type "mode plain" to use the form)', 'muted');
                 break;
 
             case 'open':
@@ -648,11 +660,12 @@
                 break;
 
             case 'mode':
-                if (['bbs', 'retro', 'terminal', 'forum'].indexOf(arg) !== -1) {
+                if (arg === 'retro') arg = 'map';
+                if (MODES.indexOf(arg) !== -1) {
                     termPrint('Switching to ' + arg.toUpperCase() + '...', 'warn');
                     setTimeout(function () { switchMode(arg); }, 500);
                 } else {
-                    termPrint('Modes: terminal, bbs, retro, forum', 'muted');
+                    termPrint('Modes: ' + MODES.join(', '), 'muted');
                 }
                 break;
 
@@ -854,8 +867,7 @@
     }
 
     function cycleMode() {
-        var modes = ['terminal', 'bbs', 'retro', 'forum'];
-        switchMode(modes[(modes.indexOf(state.mode) + 1) % modes.length]);
+        switchMode(MODES[(MODES.indexOf(state.mode) + 1) % MODES.length]);
     }
 
     // ═══════════════════════════════════════
@@ -1072,8 +1084,9 @@
                 bbsPrint('');
                 bbsPrint('  [1]  Terminal Mode  (hacker aesthetic)', 'yellow');
                 bbsPrint('  [2]  BBS Mode  (you are here)', 'yellow');
-                bbsPrint('  [3]  Retro Mode  (side-scrolling 8-bit)', 'yellow');
+                bbsPrint('  [3]  Map Mode  (walk the world map)', 'yellow');
                 bbsPrint('  [4]  Forum Mode  (message board)', 'yellow');
+                bbsPrint('  [5]  Plain Mode  (a simple page)', 'yellow');
                 bbsPrint('');
                 bbsPrint('  [B]  Back to Main Menu', 'gray');
                 break;
@@ -1100,8 +1113,9 @@
             switch (val) {
                 case '1': switchMode('terminal'); break;
                 case '2': showBBSPage('main'); break;
-                case '3': switchMode('retro'); break;
+                case '3': switchMode('map'); break;
                 case '4': switchMode('forum'); break;
+                case '5': switchMode('plain'); break;
                 case 'b': showBBSPage('main'); break;
                 default: bbsPrint('  Unknown selection.', 'red');
             }
@@ -1120,226 +1134,250 @@
     }
 
     // ═══════════════════════════════════════
-    // RETRO MODE (Side-scrolling)
+    // MAP MODE (a world map to walk)
     // ═══════════════════════════════════════
 
-    function initRetro() {
-        $('#term-input-bar').style.display = 'none';
-        $('#bbs-input-bar').style.display = 'none';
-        $('#doom-hud').style.display = 'none';
+    // Roads between places, as [from, to, bends in between]. Points are
+    // percent of the painted map (assets/images/map/world.webp), so if the
+    // picture changes, these and each place's data-x/data-y change with it.
+    var MAP_ROADS = [
+        ['harbour', 'workbench', [[33, 48]]],
+        ['harbour', 'market', [[40, 70]]],
+        ['workbench', 'row', [[44, 36]]],
+        ['workbench', 'library', [[44, 24]]],
+        ['row', 'library', []],
+        ['row', 'stones', [[60, 42], [57, 50]]],
+        ['market', 'stones', [[50, 66]]],
+        ['market', 'isles', [[60, 80], [70, 77]]],
+        ['library', 'coast', [[65, 18]]],
+        ['coast', 'frontier', [[82, 18]]]
+    ];
+    var MAP_MS_PER_STEP = 28;   // walking speed: ms per 1% of map distance
+    var SVG_NS = 'http://www.w3.org/2000/svg';
+    var map = null;
 
-        // Build scroll dots
-        var dotsEl = $('#scroll-dots');
-        dotsEl.innerHTML = '';
-        SECTIONS.forEach(function (sec, i) {
-            var dot = document.createElement('div');
-            dot.className = 'scroll-dot' + (i === 0 ? ' active' : '');
-            dot.title = sec.name;
-            dot.dataset.index = i;
-            dot.addEventListener('click', function () { scrollToSection(i); });
-            dotsEl.appendChild(dot);
+    function buildMap() {
+        map = { places: {}, order: [], adj: {}, line: {}, timers: [], walking: false };
+        document.querySelectorAll('#map-view .place').forEach(function (el) {
+            var p = {
+                id: el.dataset.place,
+                x: parseFloat(el.dataset.x),
+                y: parseFloat(el.dataset.y),
+                color: el.dataset.color,
+                fog: el.hasAttribute('data-fog'),
+                name: el.querySelector('h3').textContent.trim(),
+                el: el
+            };
+            el.style.setProperty('--place-color', p.color);
+            map.places[p.id] = p;
+            map.order.push(p.id);
+            map.adj[p.id] = [];
         });
 
-        // Scroll to first section
-        state.currentSection = 0;
-        updateLevelBar(0);
+        var roadsEl = $('#mv-roads');
+        MAP_ROADS.forEach(function (r) {
+            var a = map.places[r[0]], b = map.places[r[1]];
+            if (!a || !b) return;
+            map.adj[a.id].push(b.id);
+            map.adj[b.id].push(a.id);
+            var pts = [[a.x, a.y]].concat(r[2], [[b.x, b.y]]);
+            map.line[a.id + '>' + b.id] = pts;
+            map.line[b.id + '>' + a.id] = pts.slice().reverse();
+            var attr = pts.map(function (q) { return q.join(','); }).join(' ');
+            ['road-under', 'road'].forEach(function (cls) {
+                var pl = document.createElementNS(SVG_NS, 'polyline');
+                pl.setAttribute('points', attr);
+                pl.setAttribute('class', cls);
+                pl.setAttribute('vector-effect', 'non-scaling-stroke');
+                roadsEl.appendChild(pl);
+            });
+        });
 
-        var mainEl = $('main');
+        var flagsEl = $('#mv-flags');
+        map.order.forEach(function (id) {
+            var p = map.places[id];
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'mv-flag';
+            btn.style.left = p.x + '%';
+            btn.style.top = p.y + '%';
+            var label = document.createElement('span');
+            label.className = 'label';
+            btn.appendChild(label);
+            var svg = document.createElementNS(SVG_NS, 'svg');
+            svg.setAttribute('viewBox', '0 0 8 10');
+            svg.setAttribute('shape-rendering', 'crispEdges');
+            svg.setAttribute('aria-hidden', 'true');
+            [[2, 0, 1, 10, '#2a1a10'], [3, 0, 4, 1, 'flag'], [3, 1, 5, 2, 'flag'], [3, 3, 4, 1, 'flag'], [1, 9, 3, 1, '#2a1a10']].forEach(function (r) {
+                var rect = document.createElementNS(SVG_NS, 'rect');
+                rect.setAttribute('x', r[0]); rect.setAttribute('y', r[1]);
+                rect.setAttribute('width', r[2]); rect.setAttribute('height', r[3]);
+                if (r[4] === 'flag') rect.setAttribute('class', 'flag-cloth');
+                else rect.setAttribute('fill', r[4]);
+                svg.appendChild(rect);
+            });
+            btn.appendChild(svg);
+            btn.addEventListener('click', function () { walkTo(id); });
+            flagsEl.appendChild(btn);
+            p.flag = btn;
+        });
 
-        // Listen for scroll to update indicators
-        mainEl.addEventListener('scroll', onRetroScroll);
+        document.querySelectorAll('.mv-pad button').forEach(function (btn) {
+            var d = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[btn.dataset.dir];
+            btn.addEventListener('click', function () { nudge(d[0], d[1]); });
+        });
 
-        // Arrow buttons with wrapping
-        $('#scroll-left').onclick = function () {
-            if (state.currentSection === 0) {
-                scrollToSection(SECTIONS.length - 1, true); // wrap to last
-            } else {
-                scrollToSection(state.currentSection - 1);
-            }
-        };
-        $('#scroll-right').onclick = function () {
-            if (state.currentSection === SECTIONS.length - 1) {
-                scrollToSection(0, true); // wrap to first
-            } else {
-                scrollToSection(state.currentSection + 1);
-            }
-        };
+        // A scene or character picture that is missing just hides itself
+        document.querySelectorAll('#map-view .place img').forEach(function (img) {
+            function hide() { img.style.display = 'none'; }
+            if (img.complete && img.naturalWidth === 0) hide();
+            else img.addEventListener('error', hide);
+        });
 
-        // Auto-scroll button
-        var autoBtn = $('#scroll-auto');
-        autoBtn.onclick = function () {
-            state.autoScrollActive = !state.autoScrollActive;
-            autoBtn.classList.toggle('active', state.autoScrollActive);
-            if (state.autoScrollActive) {
-                startAutoScroll();
-            } else {
-                clearInterval(state.autoScrollTimer);
-                state.autoScrollTimer = null;
-            }
-        };
+        // Links that leave the map for another mode (About, Plain mode)
+        document.querySelectorAll('#map-view [data-goto-mode]').forEach(function (a) {
+            a.addEventListener('click', function (e) {
+                e.preventDefault();
+                var target = a.getAttribute('href');
+                switchMode(a.dataset.gotoMode);
+                if (target && target.indexOf('#mode-') !== 0) {
+                    var el = document.querySelector(target);
+                    if (el) setTimeout(function () { el.scrollIntoView(); }, 50);
+                }
+            });
+        });
 
-        // Keyboard arrows
-        document.addEventListener('keydown', handleRetroKeys);
+        // Remember where the visitor has been, across visits
+        var saved = {};
+        try { saved = JSON.parse(storageGet('rv_map_visited') || '{}') || {}; } catch (e) { saved = {}; }
+        map.visited = {};
+        map.order.forEach(function (id) { if (saved[id]) map.visited[id] = true; });
+        var at = storageGet('rv_map_at');
+        map.at = map.places[at] ? at : 'harbour';
+        map.visited[map.at] = true;
+        $('#mv-total').textContent = String(map.order.length);
+    }
 
-        // Mobile nav (wire once — initRetro runs on every entry to retro mode;
-        // re-adding the link handlers stacked duplicate scrolls per click)
-        var toggle = $('.nav-toggle');
-        var navList = $('.nav-list');
-        if (toggle && navList && !state.retroNavWired) {
-            state.retroNavWired = true;
-            toggle.onclick = function () { navList.classList.toggle('active'); };
-            navList.querySelectorAll('a').forEach(function (a) {
-                a.addEventListener('click', function (e) {
-                    navList.classList.remove('active');
-                    // Navigate to section by data-section
-                    var sec = a.dataset.section;
-                    if (sec) {
-                        e.preventDefault();
-                        var idx = SECTIONS.findIndex(function (s) { return s.id === sec; });
-                        if (idx !== -1) scrollToSection(idx);
-                    }
-                });
+    function initMap() {
+        if (!map) buildMap();
+        var here = map.places[map.at];
+        placePlayer(here.x, here.y, 0);
+        showPlace(map.at);
+        document.addEventListener('keydown', handleMapKeys);
+    }
+
+    function placePlayer(x, y, ms) {
+        var el = $('#mv-player');
+        el.style.transitionDuration = ms + 'ms';
+        el.style.left = x + '%';
+        el.style.top = y + '%';
+    }
+
+    function showPlace(id) {
+        var fogOn = !map.visited.frontier;
+        map.order.forEach(function (pid) {
+            var p = map.places[pid];
+            var fogged = p.fog && fogOn;
+            p.el.hidden = pid !== id;
+            p.flag.classList.toggle('here', pid === id && !map.walking);
+            p.flag.classList.toggle('visited', !!map.visited[pid]);
+            p.flag.querySelector('.label').textContent = fogged ? '???' : p.name;
+            p.flag.setAttribute('aria-label', 'Walk to ' + (fogged ? 'an unexplored place' : p.name));
+            p.flag.querySelector('svg').style.fill = fogged ? '#9a9ab8' : p.color;
+        });
+        $('#mv-fog').classList.toggle('lifted', !fogOn);
+        $('#mv-visited').textContent = String(Object.keys(map.visited).length);
+    }
+
+    function mapRoute(from, to) {
+        var prev = {}; prev[from] = null;
+        var queue = [from];
+        while (queue.length) {
+            var n = queue.shift();
+            if (n === to) break;
+            map.adj[n].forEach(function (m) {
+                if (!(m in prev)) { prev[m] = n; queue.push(m); }
             });
         }
+        if (!(to in prev)) return [];
+        var path = [];
+        for (var k = to; k; k = prev[k]) path.unshift(k);
+        return path;
+    }
 
-        // Lazy load images
-        var imgs = document.querySelectorAll('.card-img[style], .about-img[style]');
-        if ('IntersectionObserver' in window) {
-            var obs = new IntersectionObserver(function (entries) {
-                entries.forEach(function (e) {
-                    if (e.isIntersecting) { e.target.classList.add('visible'); obs.unobserve(e.target); }
-                });
-            }, { threshold: 0.1 });
-            imgs.forEach(function (el) { obs.observe(el); });
+    function walkTo(id) {
+        if (!map || map.walking || id === map.at || !map.places[id]) return;
+        var ids = mapRoute(map.at, id);
+        if (ids.length < 2) return;
+        var pts = [];
+        for (var i = 1; i < ids.length; i++) {
+            pts = pts.concat(map.line[ids[i - 1] + '>' + ids[i]].slice(1));
+        }
+        map.walking = true;
+        showPlace(map.at);
+
+        var t = 0;
+        var from = map.places[map.at];
+        var x = from.x, y = from.y;
+        if (!REDUCED_MOTION) {
+            pts.forEach(function (q) {
+                var dur = Math.max(80, Math.round(Math.hypot(q[0] - x, q[1] - y) * MAP_MS_PER_STEP));
+                map.timers.push(setTimeout(function () { placePlayer(q[0], q[1], dur); }, t));
+                t += dur; x = q[0]; y = q[1];
+            });
         } else {
-            imgs.forEach(function (el) { el.classList.add('visible'); });
+            placePlayer(map.places[id].x, map.places[id].y, 0);
         }
-
-        // Newsletter form
-        var form = $('#newsletter-form');
-        if (form && NEWSLETTER_ENABLED) {
-            form.onsubmit = function (e) {
-                e.preventDefault();
-                var email = form.querySelector('input[type="email"]').value.trim();
-                if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return;
-                var ft = document.createElement('input');
-                ft.type = 'hidden'; ft.name = 'form_time'; ft.value = Math.floor(Date.now() / 1000);
-                form.appendChild(ft);
-                var hp = document.createElement('input');
-                hp.type = 'text'; hp.name = 'website'; hp.style.display = 'none';
-                form.appendChild(hp);
-                form.action = 'api/process-email.php';
-                form.method = 'post';
-                form.submit();
-            };
-        }
-
-        // Scroll to start
-        setTimeout(function () {
-            mainEl.scrollLeft = 0;
-        }, 50);
+        map.timers.push(setTimeout(function () {
+            map.walking = false;
+            map.at = id;
+            map.visited[id] = true;
+            storageSet('rv_map_at', id);
+            storageSet('rv_map_visited', JSON.stringify(map.visited));
+            if (!state.explored.has('map-' + id)) { state.explored.add('map-' + id); addXP(5); }
+            showPlace(id);
+        }, t + 30));
     }
 
-    function onRetroScroll() {
-        var mainEl = $('main');
-        if (!mainEl) return;
-        var scrollPos = mainEl.scrollLeft;
-        var sectionWidth = mainEl.clientWidth;
-        var idx = Math.round(scrollPos / sectionWidth);
-        idx = Math.max(0, Math.min(idx, SECTIONS.length - 1));
-
-        if (idx !== state.currentSection) {
-            state.currentSection = idx;
-            updateLevelBar(idx);
-            updateScrollDots(idx);
-            updateNavHighlight(idx);
-        }
-    }
-
-    function scrollToSection(idx, wrap) {
-        var mainEl = $('main');
-        if (!mainEl) return;
-
-        // Wrapping with screen transition effect
-        if (wrap) {
-            mainEl.classList.add('warp-out');
-            setTimeout(function () {
-                state.currentSection = idx;
-                mainEl.scrollTo({ left: idx * mainEl.clientWidth, behavior: 'instant' });
-                updateLevelBar(idx);
-                updateScrollDots(idx);
-                updateNavHighlight(idx);
-                mainEl.classList.remove('warp-out');
-                mainEl.classList.add('warp-in');
-                setTimeout(function () {
-                    mainEl.classList.remove('warp-in');
-                }, 250);
-            }, 250);
-            return;
-        }
-
-        state.currentSection = idx;
-        mainEl.scrollTo({ left: idx * mainEl.clientWidth, behavior: REDUCED_MOTION ? 'instant' : 'smooth' });
-        updateLevelBar(idx);
-        updateScrollDots(idx);
-        updateNavHighlight(idx);
-    }
-
-    function updateLevelBar(idx) {
-        var sec = SECTIONS[idx];
-        if (!sec) return;
-        var label = $('#level-label');
-        var name = $('#level-name');
-        if (label) label.textContent = 'WORLD ' + sec.world;
-        if (name) name.textContent = sec.name;
-    }
-
-    function updateScrollDots(idx) {
-        document.querySelectorAll('.scroll-dot').forEach(function (dot, i) {
-            dot.classList.toggle('active', i === idx);
+    // Walk to the neighbour that lies most nearly in the pressed direction
+    function nudge(dx, dy) {
+        if (!map) return;
+        var cur = map.places[map.at];
+        var best = null, bestScore = 0.35;
+        map.adj[cur.id].forEach(function (id) {
+            var n = map.places[id];
+            var vx = n.x - cur.x, vy = n.y - cur.y;
+            var len = Math.hypot(vx, vy) || 1;
+            var score = (vx * dx + vy * dy) / len;
+            if (score > bestScore) { bestScore = score; best = id; }
         });
+        if (best) walkTo(best);
     }
 
-    function updateNavHighlight(idx) {
-        var sectionId = SECTIONS[idx] ? SECTIONS[idx].id : '';
-        document.querySelectorAll('.nav-list a').forEach(function (a) {
-            a.classList.toggle('nav-active', a.dataset.section === sectionId);
-        });
-    }
-
-    function startAutoScroll() {
-        state.autoScrollTimer = setInterval(function () {
-            if (state.mode !== 'retro' || !state.autoScrollActive) {
-                clearInterval(state.autoScrollTimer);
-                return;
-            }
-            var isLast = state.currentSection === SECTIONS.length - 1;
-            var next = (state.currentSection + 1) % SECTIONS.length;
-            scrollToSection(next, isLast); // wrap with transition on last→first
-        }, 4000);
-    }
-
-    function handleRetroKeys(e) {
-        if (state.mode !== 'retro') return;
-        if (e.key === 'ArrowLeft') {
+    function handleMapKeys(e) {
+        if (state.mode !== 'map') return;
+        var dir = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
+        if (dir) {
             e.preventDefault();
-            if (state.currentSection === 0) {
-                scrollToSection(SECTIONS.length - 1, true);
-            } else {
-                scrollToSection(state.currentSection - 1);
-            }
-        } else if (e.key === 'ArrowRight') {
-            e.preventDefault();
-            if (state.currentSection === SECTIONS.length - 1) {
-                scrollToSection(0, true);
-            } else {
-                scrollToSection(state.currentSection + 1);
-            }
+            nudge(dir[0], dir[1]);
         } else if (e.key === 'Escape') {
             e.preventDefault();
             cycleMode();
         }
         handleKonami(e);
+    }
+
+    function stopMap() {
+        if (!map) return;
+        map.timers.forEach(clearTimeout);
+        map.timers = [];
+        if (map.walking) {
+            // Interrupted mid-road: finish the trip instantly
+            map.walking = false;
+            var dest = map.places[map.at];
+            placePlayer(dest.x, dest.y, 0);
+        }
+        document.removeEventListener('keydown', handleMapKeys);
     }
 
     // ═══════════════════════════════════════
@@ -1633,7 +1671,7 @@
             html += '    <div class="forum-post-text">All games are open source and free.</div>';
         } else if (thread.newsletterThread) {
             html += '    <div class="forum-post-text">Dev updates, pixel art reveals, and early-access opportunities. No spam - just signal.</div>';
-            html += '    <div class="forum-post-text">Visit <span class="highlight">retroverse.studio</span> in retro mode to use the signup form.</div>';
+            html += '    <div class="forum-post-text">Visit <span class="highlight">retroverse.studio</span> in plain mode to use the signup form.</div>';
         }
 
         html += '  </div>';
@@ -1672,13 +1710,8 @@
         stopMatrix();
         if (state.hackerAnim) { clearInterval(state.hackerAnim); state.hackerAnim = null; }
         if (state.statsAnim) { clearInterval(state.statsAnim); state.statsAnim = null; }
-        if (state.autoScrollTimer) { clearInterval(state.autoScrollTimer); state.autoScrollTimer = null; }
-        state.autoScrollActive = false;
         clearTimeout(state.idleTimer);
-
-        // Reset auto button
-        var autoBtn = $('#scroll-auto');
-        if (autoBtn) autoBtn.classList.remove('active');
+        stopMap();
 
         // Hide all mode chrome
         ['#term-input-bar', '#bbs-input-bar', '#doom-hud'].forEach(function (sel) {
@@ -1695,10 +1728,6 @@
         // Remove event listeners
         document.removeEventListener('click', focusTermInput);
         document.removeEventListener('click', focusBBSInput);
-        document.removeEventListener('keydown', handleRetroKeys);
-
-        var mainEl = $('main');
-        if (mainEl) mainEl.removeEventListener('scroll', onRetroScroll);
     }
 
     // ═══════════════════════════════════════
@@ -1729,9 +1758,7 @@
         $('#reboot-btn').addEventListener('click', reboot);
     }
 
-    // Game shelf cards hide their CTA behind a hover popup in retro mode,
-    // which makes the link hard (touch: impossible) to reach — so the whole
-    // card opens the game's site
+    // The whole game card opens the game's site, not only its link
     function initCardLinks() {
         document.querySelectorAll('.card[data-game]').forEach(function (card) {
             var game = null;
@@ -1760,7 +1787,7 @@
     document.addEventListener('keydown', function (e) {
         if (state.mode === 'bbs') return; // handled in BBS input
         if (state.mode === 'terminal') return; // handled in term input
-        if (state.mode === 'retro') return; // handled in handleRetroKeys
+        if (state.mode === 'map') return; // handled in handleMapKeys
         handleKonami(e);
     });
 

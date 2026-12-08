@@ -19,7 +19,8 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'">
     <link rel="preload" as="style" href="assets/css/terminal.css">
     <link rel="preload" as="style" href="assets/css/bbs.css">
-    <link rel="preload" as="style" href="assets/css/retro.css">
+    <link rel="preload" as="style" href="assets/css/map.css">
+    <link rel="preload" as="style" href="assets/css/plain.css">
     <link rel="preload" as="style" href="assets/css/forum.css">
     <!-- Base styles + mode-specific styles loaded by JS -->
     <link rel="stylesheet" href="assets/css/base.css">
@@ -54,12 +55,180 @@
         <p id="boot-skip">PRESS ANY KEY TO SKIP</p>
     </div>
 
-    <p class="sr-only" role="status">Loading RetroVerse Studios. This site randomly loads one of four display modes; use the mode switcher at the bottom right to change it.</p>
+    <p class="sr-only" role="status">Loading RetroVerse Studios. This site has five display modes: a world map, a terminal, a BBS, a forum and a plain page. Use the mode switcher at the bottom right to change it.</p>
 
     <!-- Terminal/BBS output containers (exist alongside main, toggled by CSS) -->
     <div id="term-output" aria-live="polite"></div>
     <div id="bbs-output" aria-live="polite"></div>
     <div id="forum-output"></div>
+
+    <!-- ═══ WORLD MAP (map mode) ═══
+         Each <article class="place"> is one place on the map: its flag position
+         (data-x/data-y, percent of the picture), colour, its scene, the character
+         who greets you there, and its links. Art comes from scripts/map_art.py. Roads between places live in app.js (MAP_ROADS),
+         because they follow the painted picture. -->
+    <div id="map-view">
+        <div class="mv-top">
+            <a href="#" class="mv-logo"><img src="assets/images/retroversestudioslogo.png" alt="" width="32" height="32"><span>RetroVerse Studios</span></a>
+            <p class="mv-count">Places <span id="mv-visited">1</span>/<span id="mv-total">9</span></p>
+        </div>
+        <div class="mv-main">
+            <section class="mv-left" aria-label="World map">
+                <div class="mv-map" id="mv-map" tabindex="0" aria-label="World map of RetroVerse Studios. Use the arrow keys to walk between places, or pick a flag.">
+                    <img class="mv-world" src="assets/images/map/world.webp" alt="" width="1216" height="832">
+                    <svg class="mv-roads" id="mv-roads" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+                    <div class="mv-fog" id="mv-fog" aria-hidden="true"></div>
+                    <div id="mv-flags"></div>
+                    <div class="mv-player" id="mv-player" aria-hidden="true">
+                        <svg viewBox="0 0 8 8" shape-rendering="crispEdges"><rect x="2" y="0" width="4" height="1" fill="#00ff99"/><rect x="1" y="1" width="6" height="1" fill="#00ff99"/><rect x="2" y="2" width="4" height="2" fill="#f2c89a"/><rect x="3" y="2" width="1" height="1" fill="#0c0c14"/><rect x="5" y="2" width="1" height="1" fill="#0c0c14"/><rect x="1" y="4" width="6" height="2" fill="#8a2be2"/><rect x="2" y="6" width="1" height="2" fill="#2a2a44"/><rect x="5" y="6" width="1" height="2" fill="#2a2a44"/></svg>
+                    </div>
+                </div>
+                <div class="mv-under">
+                    <div class="mv-pad">
+                        <span></span><button type="button" data-dir="up" aria-label="Walk up">&#9650;</button><span></span>
+                        <button type="button" data-dir="left" aria-label="Walk left">&#9664;</button><button type="button" data-dir="down" aria-label="Walk down">&#9660;</button><button type="button" data-dir="right" aria-label="Walk right">&#9654;</button>
+                    </div>
+                    <p class="mv-hint">Arrow keys or the pad walk the roads. Pick any flag to walk straight there. The fog lifts when you reach the Frontier.</p>
+                </div>
+            </section>
+
+            <aside class="mv-panel" aria-live="polite">
+                <article class="place" data-place="harbour" data-x="27" data-y="67" data-color="#00ff99">
+                    <img class="place-scene" src="assets/images/map/harbour.webp" alt="A night harbour with wooden piers and a green-lit lighthouse" width="1216" height="832">
+                    <div class="mv-say">
+                        <img src="assets/images/map/harbourmaster.webp" alt="" width="84" height="84">
+                        <div><p class="mv-who">Harbour-master</p><p class="mv-said">Evening, traveller. Every road on this island starts at my piers. Take any one of them, and I will keep a lamp lit for you.</p></div>
+                    </div>
+                    <div class="place-head"><h3>Boot Harbour</h3><p class="place-kind">Start</p></div>
+                    <ul>
+                        <li><a href="https://2600.retroverse.studio/" target="_blank" rel="noopener"><b>The 2600 hub</b><i class="pill pill--play">Hub</i><span>Every Atari 2600 game and tool in one place.</span></a></li>
+                        <li><a href="#about" data-goto-mode="plain"><b>About the studio</b><i class="pill">About</i><span>Who makes all this, in Perth, and why it looks like 1982.</span></a></li>
+                        <li><a href="#mode-plain" data-goto-mode="plain"><b>Plain mode</b><i class="pill">No show</i><span>The whole site as a simple page, for readers in a hurry.</span></a></li>
+                    </ul>
+                </article>
+
+                <article class="place" data-place="workbench" data-x="34" data-y="33" data-color="#ff8a3a" hidden>
+                    <img class="place-scene" src="assets/images/map/workbench.webp" alt="A tinkerers' workshop town at night, with a glowing forge and benches covered in cartridges" width="1216" height="832">
+                    <div class="mv-say">
+                        <img src="assets/images/map/tinker.webp" alt="" width="84" height="84">
+                        <div><p class="mv-who">The Tinker</p><p class="mv-said">Welcome to Workbench Town! Bring me a design and you will leave with a cartridge. Mind the solder.</p></div>
+                    </div>
+                    <div class="place-head"><h3>Workbench Town</h3><p class="place-kind">2600 tools</p></div>
+                    <ul>
+                        <li><a href="https://michael-borck.github.io/cartwright/" target="_blank" rel="noopener"><b>Cartwright</b><i class="pill pill--play">Web app</i><span>A game maker for the 2600 that runs in the browser.</span></a></li>
+                        <li><a href="https://heystella.retroverse.studio/" target="_blank" rel="noopener"><b>Hey Stella</b><i class="pill pill--play">Play</i><span>Talk to the console while you build.</span></a></li>
+                        <li><a href="https://github.com/retroverse-studios/atari-lab-kit" target="_blank" rel="noopener"><b>Atari lab kit</b><i class="pill">Repo</i><span>The kit every RetroVerse cartridge is built with.</span></a></li>
+                        <li><a href="https://2600.retroverse.studio/" target="_blank" rel="noopener"><b>Cartographer</b><i class="pill">Spec</i><span>Plays a ROM by itself and maps every room it finds.</span></a></li>
+                    </ul>
+                </article>
+
+                <article class="place" data-place="row" data-x="53" data-y="33" data-color="#3a8ae0" hidden>
+                    <img class="place-scene" src="assets/images/map/row.webp" alt="A village street of small shops, their windows stacked with game cartridges" width="1216" height="832">
+                    <div class="mv-say">
+                        <img src="assets/images/map/shopkeeper.webp" alt="" width="84" height="84">
+                        <div><p class="mv-who">The Shopkeeper</p><p class="mv-said">Every shop on the Row sells a game for the old console, and every one plays right in your browser. Have a look round!</p></div>
+                    </div>
+                    <div class="place-head"><h3>Cartridge Row</h3><p class="place-kind">Atari 2600 games</p></div>
+                    <ul>
+                        <li><a href="https://stellasevolution.retroverse.studio/" target="_blank" rel="noopener"><b>Stella's Evolution</b><i class="pill pill--play">RC</i><span>A puzzle-platformer series, one cartridge size per game.</span></a></li>
+                        <li><a href="https://deep-six.retroverse.studio/" target="_blank" rel="noopener"><b>The Deep Six</b><i class="pill pill--wip">4 of 6</i><span>Six plain 4K cartridges, one trip through the world.</span></a></li>
+                        <li><a href="https://wake-diver.retroverse.studio/" target="_blank" rel="noopener"><b>Wake Diver</b><i class="pill pill--wip">Play test</i><span>A first-person maze in a flooded wreck.</span></a></li>
+                        <li><a href="https://phosphor-deep.retroverse.studio/" target="_blank" rel="noopener"><b>Phosphor Deep</b><i class="pill pill--wip">Prototype</i><span>A roguelike in green phosphor text.</span></a></li>
+                        <li><a href="https://please-go-on.retroverse.studio/" target="_blank" rel="noopener"><b>Please Go On</b><i class="pill pill--wip">Case 1</i><span>A detective game where every witness answers like ELIZA.</span></a></li>
+                        <li><a href="https://many-worlds.retroverse.studio/" target="_blank" rel="noopener"><b>Many Worlds</b><i class="pill pill--play">Play</i><span>Six small worlds. Every answer costs you something.</span></a></li>
+                        <li><a href="https://still-life.retroverse.studio/" target="_blank" rel="noopener"><b>Still Life</b><i class="pill pill--play">Play</i><span>Falling blocks that obey Conway's Game of Life.</span></a></li>
+                        <li><a href="https://b3s23.retroverse.studio/" target="_blank" rel="noopener"><b>B3/S23</b><i class="pill pill--play">Play</i><span>The Game of Life, Red against Blue.</span></a></li>
+                        <li><a href="https://agar.retroverse.studio/" target="_blank" rel="noopener"><b>Agar</b><i class="pill pill--play">Play</i><span>Living patterns in jars. Feed them, trim them, give them light.</span></a></li>
+                    </ul>
+                </article>
+
+                <article class="place" data-place="library" data-x="58" data-y="21" data-color="#c070ff" hidden>
+                    <img class="place-scene" src="assets/images/map/library.webp" alt="A stone library hall in a dark forest, with a candle on the reading desk" width="1216" height="832">
+                    <div class="mv-say">
+                        <img src="assets/images/map/librarian.webp" alt="" width="84" height="84">
+                        <div><p class="mv-who">The Librarian</p><p class="mv-said">Shh. Welcome to the Library. Someone upstairs is finishing a book about making these games. You can read the draft.</p></div>
+                    </div>
+                    <div class="place-head"><h3>The Library</h3><p class="place-kind">Books</p></div>
+                    <ul>
+                        <li><a href="https://github.com/michael-borck/design-the-game-direct-ai" target="_blank" rel="noopener"><b>Design the Game, Direct the AI</b><i class="pill pill--wip">Draft</i><span>Making Atari 2600 games with AI, and telling whether they are any good.</span></a></li>
+                    </ul>
+                </article>
+
+                <article class="place" data-place="coast" data-x="73" data-y="26" data-color="#ff5a8a" hidden>
+                    <img class="place-scene" src="assets/images/map/coast.webp" alt="A seaside boardwalk arcade at night, its cabinets glowing under string lights" width="1216" height="832">
+                    <div class="mv-say">
+                        <img src="assets/images/map/attendant.webp" alt="" width="84" height="84">
+                        <div><p class="mv-who">The Attendant</p><p class="mv-said">Arcade Coast! These games never fit on a cartridge. Play them on your phone, in a terminal, or round a table.</p></div>
+                    </div>
+                    <div class="place-head"><h3>Arcade Coast</h3><p class="place-kind">More games</p></div>
+                    <ul>
+                        <li><a href="https://swipeverse.app" target="_blank" rel="noopener"><b>SwipeVerse</b><i class="pill pill--play">Play</i><span>A card game where every swipe shapes a reality.</span></a></li>
+                        <li><a href="https://glomph-maze.retroverse.studio/" target="_blank" rel="noopener"><b>Glomph Maze</b><i class="pill pill--play">Play</i><span>A maze chase drawn in text.</span></a></li>
+                        <li><a href="https://incidentzero.retroverse.studio" target="_blank" rel="noopener"><b>Incident Zero</b><i class="pill">Tabletop</i><span>A cooperative cybersecurity card game.</span></a></li>
+                    </ul>
+                </article>
+
+                <article class="place" data-place="frontier" data-x="89" data-y="14" data-color="#ffc107" data-fog hidden>
+                    <img class="place-scene" src="assets/images/map/frontier.webp" alt="A misty mountain pass with an unfinished road, a signpost and a campfire" width="1216" height="832">
+                    <div class="mv-say">
+                        <img src="assets/images/map/scout.webp" alt="" width="84" height="84">
+                        <div><p class="mv-who">The Scout</p><p class="mv-said">You made it through the fog. The roads out here are still being laid. These are the next cartridges, when they are ready.</p></div>
+                    </div>
+                    <div class="place-head"><h3>The Frontier</h3><p class="place-kind">Coming soon</p></div>
+                    <ul>
+                        <li><a href="https://2600.retroverse.studio/" target="_blank" rel="noopener"><b>Last Spur</b><i class="pill">No ROM yet</i><span>An open-world Western on a closing frontier.</span></a></li>
+                        <li><a href="https://2600.retroverse.studio/" target="_blank" rel="noopener"><b>Long Haul</b><i class="pill">Spec</i><span>Cross a large universe at the speed of ships.</span></a></li>
+                        <li><a href="https://2600.retroverse.studio/" target="_blank" rel="noopener"><b>Spell Caster</b><i class="pill">Soon</i><span>A wizard duel you play out loud.</span></a></li>
+                    </ul>
+                </article>
+
+                <article class="place" data-place="stones" data-x="52" data-y="56" data-color="#6aa0ff" hidden>
+                    <img class="place-scene" src="assets/images/map/stones.webp" alt="A circle of standing stones by a lake under a starry sky, with a telescope in the middle" width="1216" height="832">
+                    <div class="mv-say">
+                        <img src="assets/images/map/stargazer.webp" alt="" width="84" height="84">
+                        <div><p class="mv-who">The Stargazer</p><p class="mv-said">These stones have stood here longer than anyone remembers. Come and read the sky, or the numbers in your name.</p></div>
+                    </div>
+                    <div class="place-head"><h3>The Stone Circle</h3><p class="place-kind">Stars and numbers</p></div>
+                    <ul>
+                        <li><a href="https://astron.retroverse.studio" target="_blank" rel="noopener"><b>ASTRON</b><i class="pill pill--play">App</i><span>An astrology chart engine on the Swiss Ephemeris.</span></a></li>
+                        <li><a href="https://numeron.retroverse.studio" target="_blank" rel="noopener"><b>NUMERON</b><i class="pill pill--play">App</i><span>Five numerology traditions side by side.</span></a></li>
+                    </ul>
+                </article>
+
+                <article class="place" data-place="market" data-x="47" data-y="76" data-color="#ffc107" hidden>
+                    <img class="place-scene" src="assets/images/map/market.webp" alt="A village market square at night, its stalls lit by strung lanterns" width="1216" height="832">
+                    <div class="mv-say">
+                        <img src="assets/images/map/trader.webp" alt="" width="84" height="84">
+                        <div><p class="mv-who">The Trader</p><p class="mv-said">Market day, every day! Each stall sells one tool that does one job well. Have a look.</p></div>
+                    </div>
+                    <div class="place-head"><h3>Tool Market</h3><p class="place-kind">Desktop and web tools</p></div>
+                    <ul>
+                        <li><a href="https://karaokestage.retroverse.studio" target="_blank" rel="noopener"><b>Karaoke Stage</b><i class="pill pill--play">App</i><span>A themed karaoke player for CDG and LRC.</span></a></li>
+                        <li><a href="https://slotforge.retroverse.studio" target="_blank" rel="noopener"><b>SlotForge</b><i class="pill pill--play">App</i><span>Design HO slot car tracks from real pieces.</span></a></li>
+                        <li><a href="https://virtuallanes.retroverse.studio" target="_blank" rel="noopener"><b>Virtual Lanes</b><i class="pill pill--play">App</i><span>A phone-first bowling companion.</span></a></li>
+                        <li><a href="https://visualcataloguer.retroverse.studio" target="_blank" rel="noopener"><b>Visual Cataloguer</b><i class="pill pill--play">App</i><span>Catalogue a physical collection in batches.</span></a></li>
+                        <li><a href="https://michael-borck.github.io/quiet-company-open/" target="_blank" rel="noopener"><b>Quiet Company</b><i class="pill">Make</i><span>3D-printed desk buddies that listen.</span></a></li>
+                    </ul>
+                </article>
+
+                <article class="place" data-place="isles" data-x="77" data-y="70" data-color="#00d0d0" hidden>
+                    <img class="place-scene" src="assets/images/map/isles.webp" alt="Small islands in a calm lagoon, each with a glowing laboratory hut" width="1216" height="832">
+                    <div class="mv-say">
+                        <img src="assets/images/map/ferrywoman.webp" alt="" width="84" height="84">
+                        <div><p class="mv-who">The Ferrywoman</p><p class="mv-said">Hop in, I will row you across. Each island is a room full of one big idea, cut down to fit the old console.</p></div>
+                    </div>
+                    <div class="place-head"><h3>The Lab Isles</h3><p class="place-kind">Learn by playing</p></div>
+                    <ul>
+                        <li><a href="https://hands-on-ai.retroverse.studio/" target="_blank" rel="noopener"><b>Hands-on AI Lab</b><i class="pill pill--play">Play</i><span>Thirty-six rooms on six islands of early AI ideas.</span></a></li>
+                        <li><a href="https://hands-on-security.retroverse.studio/" target="_blank" rel="noopener"><b>Hands-on Security Lab</b><i class="pill pill--play">Play</i><span>Watch the console crack a password. Order a firewall's rules.</span></a></li>
+                        <li><a href="https://hands-on-algorithms.retroverse.studio/" target="_blank" rel="noopener"><b>Hands-on Algorithms Lab</b><i class="pill pill--play">Play</i><span>Sorting a shelf, queueing at the shop, and more.</span></a></li>
+                    </ul>
+                </article>
+            </aside>
+        </div>
+        <p class="mv-credit">The map, every scene and every character were made with generative AI models, then reviewed, picked and approved by Michael Borck.</p>
+    </div>
+
 
     <!-- Canvas layers for terminal effects (hidden in other modes) -->
     <canvas id="matrix-canvas" aria-hidden="true"></canvas>
@@ -163,6 +332,25 @@
                     </article>
 
                     <div class="deco" data-deco="joystick"></div>
+
+                    <article class="card" data-game="atari-2600">
+                        <div class="card-body">
+                            <span class="badge badge--green">New Cartridges</span>
+                            <h3>RetroVerse 2600</h3>
+                            <p>Games for real Atari 2600 hardware, and every one plays in your browser: The Deep Six, Wake Diver, Phosphor Deep, Please Go On, Many Worlds, three games grown from Conway's Game of Life, and hands-on labs for AI, security and algorithms. Plus the workbench to make your own: Cartwright, Hey Stella and the Atari lab kit.</p>
+                            <ul class="features features--inline">
+                                <li>Plays in the browser</li>
+                                <li>Real 2600 ROMs</li>
+                                <li>Tools to make your own</li>
+                            </ul>
+                            <div class="tags">
+                                <span class="tag">Atari 2600</span>
+                                <span class="tag">Browser</span>
+                            </div>
+                            <a href="https://2600.retroverse.studio/" class="cta" target="_blank" rel="noopener">Visit the 2600 Hub</a>
+                        </div>
+                    </article>
+
 
                     <article class="card" data-game="glomph-maze">
                         <div class="card-img card-img--glomph"></div>
@@ -386,27 +574,14 @@
         <input type="text" id="bbs-input" autocomplete="off" spellcheck="false" aria-label="BBS menu input">
     </div>
 
-    <!-- Side-scroll controls (retro mode) -->
-    <div id="scroll-controls">
-        <button id="scroll-left" class="scroll-arrow" aria-label="Previous section">&#9664;</button>
-        <div id="scroll-dots"></div>
-        <button id="scroll-auto" class="scroll-auto-btn" aria-label="Auto scroll">AUTO</button>
-        <button id="scroll-right" class="scroll-arrow" aria-label="Next section">&#9654;</button>
-    </div>
-
-    <!-- Level indicator (retro mode) -->
-    <div id="level-bar">
-        <span id="level-label">WORLD 1-1</span>
-        <span id="level-name">START</span>
-    </div>
-
     <!-- Mode switcher + reboot -->
     <div id="mode-switcher" role="navigation" aria-label="Display mode">
         <button class="mode-btn" data-mode="terminal" title="Terminal" aria-label="Terminal mode">&gt;_</button>
         <button class="mode-btn" data-mode="bbs" title="BBS" aria-label="BBS mode">BBS</button>
-        <button class="mode-btn" data-mode="retro" title="8-Bit" aria-label="8-bit mode">8bit</button>
+        <button class="mode-btn" data-mode="map" title="World map" aria-label="World map mode">MAP</button>
         <button class="mode-btn" data-mode="forum" title="Forum" aria-label="Forum mode">FRM</button>
-        <button class="mode-btn mode-btn--reboot" id="reboot-btn" title="Reboot (randomise mode, full boot sequence)" aria-label="Reboot into a random mode">&#9211;</button>
+        <button class="mode-btn" data-mode="plain" title="Plain page" aria-label="Plain mode">TXT</button>
+        <button class="mode-btn mode-btn--reboot" id="reboot-btn" title="Reboot into a random mode" aria-label="Reboot into a random mode">&#9211;</button>
     </div>
 
     <script src="assets/js/app.js"></script>

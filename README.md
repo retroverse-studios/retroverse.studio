@@ -1,28 +1,43 @@
 # RetroVerse Studios Website
 
-The website for RetroVerse Studios, an indie game studio in Perth, Australia — built as a multi-mode "CSS Zen Garden": one HTML document, four completely different visual realities. Each visit boots into a random mode.
+The website for RetroVerse Studios, an indie game studio in Perth, Australia — built as a multi-mode "CSS Zen Garden": one HTML document, five different ways to see it. The first visit boots into the world map; later visits come back in the mode you last used, and the reboot button rolls a random one.
 
 Live at [retroverse.studio](https://retroverse.studio) (GitHub Pages).
 
-## The four realities
+## The five modes
 
 | Mode | Hash | Description |
 |------|------|-------------|
 | Terminal | `#mode-terminal` | Interactive hacker terminal with commands, matrix rain, and a Doom-style HUD |
 | BBS | `#mode-bbs` | 1990s dial-up bulletin board with keyboard menu navigation |
-| 8-Bit | `#mode-retro` | Side-scrolling platformer-style layout with world/level indicators |
+| Map | `#mode-map` | A 16-bit island to walk: each place has a scene, a character and its links (`#mode-retro` still works) |
 | Forum | `#mode-forum` | Early-2000s message board with threads and replies |
+| Plain | `#mode-plain` | The whole site as a simple readable page, no show |
 
-A boot sequence picks a mode at random on every load (press any key to skip). Use the URL hash to force a mode, the floating switcher (bottom-right) to change modes, or the reboot button to re-randomise. Touch devices boot into the touch-friendly modes (8-bit or forum).
+A boot sequence runs on load (press any key to skip). First visit: the map. After that: the last mode used (stored in `rv_mode`). A URL hash forces a mode, the floating switcher (bottom-right) changes it, and the reboot button picks a random one (map or forum on touch devices; never plain).
 
 ## Structure
 
 - `index.html` — single page; all content lives here and is restyled per mode
 - `assets/css/base.css` — shared variables, boot screen, mode switcher, reduced-motion support
-- `assets/css/{terminal,bbs,retro,forum}.css` — one stylesheet per mode, loaded on demand
-- `assets/js/app.js` — boot sequence, mode engine, terminal commands, BBS menus, side-scroller, forum renderer, easter eggs
+- `assets/css/{map,terminal,bbs,forum,plain}.css` — one stylesheet per mode, loaded on demand
+- `assets/js/app.js` — boot sequence, mode engine, map walker, terminal commands, BBS menus, forum renderer, easter eggs
 
-To add or change a game or tool, edit its `<article class="card">` in `index.html` only. The terminal, BBS and forum views read the name, badge, description, feature list, tags and link from that card.
+To add or change a game or tool, edit its `<article class="card">` in `index.html`. The terminal, BBS, forum and plain views read the name, badge, description, feature list, tags and link from that card.
+
+**The map has its own list.** Each `<article class="place">` inside `#map-view` is one place: flag position (`data-x`/`data-y`, percent of the picture), colour, scene, character, greeting and links. A new product needs a line in the right place too. A new place needs an article, a road in `MAP_ROADS` in `app.js`, and its art.
+
+## Map art
+
+`scripts/map_art.py` makes the world map, the scenes and the characters with limn (juggernautXL plus the pixel-art-xl LoRA, fixed seeds, RetroVerse's phosphor green and violet palette):
+
+```sh
+python3 scripts/map_art.py generate --name library --candidates 3
+python3 scripts/map_art.py pick library 2
+python3 scripts/map_art.py process      # picks -> assets/images/map/*.webp
+```
+
+Candidates and picks stay in `art/` (gitignored). If the world map changes, the flag positions and `MAP_ROADS` have to move with it.
 
 ## Newsletter
 
@@ -37,7 +52,8 @@ Currently disabled — there's no mailing list yet. The signup UI is preserved b
 
 ## Credits
 
-- Font: Press Start 2P, self-hosted (SIL OFL)
+- Fonts: Press Start 2P and VT323, self-hosted (SIL OFL)
+- Map, scenes and characters: made with generative AI models, then reviewed, picked and approved by Michael Borck
 
 ## License
 
