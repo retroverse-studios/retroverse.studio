@@ -153,6 +153,10 @@
 .place ul { display: flex; flex-direction: column; gap: 10px; }
 .place li a { display: block; padding: 8px 12px; border: 2px solid var(--border); background: var(--bg); }
 .place li a:hover { border-color: var(--accent); }
+.place li[hidden] { display: none; }
+.place-more { margin-top: 12px; font-size: 9px; line-height: 1.7; }
+.place-more a { color: var(--place-color, var(--accent)); }
+.place-more a:hover, .place-more a:focus-visible { color: #fff; }
 .place li a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .place li b { font-weight: 400; font-size: 10px; line-height: 1.6; color: #fff; }
 .place li b::before { content: '\25B8  '; }

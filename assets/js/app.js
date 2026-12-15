@@ -1206,6 +1206,20 @@
     var SVG_NS = 'http://www.w3.org/2000/svg';
     var map = null;
 
+    // A place with data-pick="4" shows four of its entries, chosen afresh on
+    // each visit to the site. The rest stay in the page for the search, and
+    // the place's own link leads to the full list.
+    function pickEntries(el) {
+        var n = parseInt(el.dataset.pick, 10);
+        var items = Array.prototype.slice.call(el.querySelectorAll('li'));
+        if (!n || items.length <= n) return;
+        for (var i = items.length - 1; i > 0; i--) {
+            var j = Math.floor(Math.random() * (i + 1));
+            var t = items[i]; items[i] = items[j]; items[j] = t;
+        }
+        items.slice(n).forEach(function (li) { li.hidden = true; });
+    }
+
     function buildMap() {
         map = { places: {}, order: [], adj: {}, line: {}, timers: [], walking: false };
         document.querySelectorAll('#map-view .place').forEach(function (el) {
@@ -1219,6 +1233,7 @@
                 el: el
             };
             el.style.setProperty('--place-color', p.color);
+            pickEntries(el);
             map.places[p.id] = p;
             map.order.push(p.id);
             map.adj[p.id] = [];
@@ -1413,6 +1428,7 @@
 
     function highlightEntry(el) {
         if (!el) return;
+        el.hidden = false;      // the search may ask for an entry not picked this time
         el.classList.remove('found');
         void el.offsetWidth; // restart the flash if it is already lit
         el.classList.add('found');
